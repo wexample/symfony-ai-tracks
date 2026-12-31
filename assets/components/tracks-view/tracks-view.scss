@@ -3,6 +3,7 @@
 //
 // physical-file: time is placed in screen coordinates by the script, and goes
 // from left to right whatever the language of the page.
+@use '@wexample/symfony-design-system/css/mixins/feedback';
 @use '@wexample/symfony-design-system/css/mixins/text';
 
 .tracks-view {
@@ -108,10 +109,21 @@
   flex: none;
 }
 
-.tracks-view--name {
-  @include text.text-ellipsis;
+.tracks-view--names {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
+}
+
+.tracks-view--name,
+.tracks-view--detail {
+  @include text.text-ellipsis;
+}
+
+.tracks-view--detail {
+  color: var(--text-color-subtle);
+  font-size: var(--font-size-1);
 }
 
 .tracks-view--state {
@@ -123,6 +135,51 @@
 .tracks-view--lane {
   position: relative;
   flex: 1;
+}
+
+// As long as it lasts, filled with what has gone by of it.
+.tracks-view--block {
+  @include feedback.feedback-base;
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  // The shortest is still there to be seen, and pointed at.
+  min-width: 4px;
+  overflow: hidden;
+  border: 1px solid var(--feedback-fill);
+  border-radius: var(--radius-box);
+  background: var(--feedback-bg);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--tracks-block-progress) * 100%);
+    background: var(--feedback-fill);
+    opacity: 0.35;
+  }
+
+  &.is-running {
+    @include feedback.feedback-info;
+  }
+
+  &.is-complete {
+    @include feedback.feedback-success;
+  }
+
+  &.is-failed {
+    @include feedback.feedback-error;
+  }
+}
+
+.tracks-view--block-title {
+  @include text.text-ellipsis;
+  position: relative;
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-1);
 }
 
 .tracks-view--lines {

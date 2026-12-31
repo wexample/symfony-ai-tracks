@@ -9,6 +9,11 @@
       "Wexample\\SymfonyAiTracks\\": "src/"
     }
   },
+  "autoload-dev": {
+    "psr-4": {
+      "Wexample\\SymfonyAiTracks\\Tests\\": "tests/"
+    }
+  },
   "authors": [
     {
       "name": "weeger",
@@ -17,10 +22,24 @@
   ],
   "require": {
     "php": ">=8.5",
+    "doctrine/orm": "^3.0",
     "wexample/symfony-design-system": ">=66.0.0",
     "wexample/symfony-helpers": ">=21.0.0",
     "wexample/symfony-loader": ">=41.0.0"
   },
+  "require-dev": {
+    "phpunit/phpunit": "^13",
+    "wexample/symfony-testing": ">=7.0.0"
+  },
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../*",
+      "options": {
+        "symlink": true
+      }
+    }
+  ],
   "extra": {
     "install": {
       "bundle_env": "all"

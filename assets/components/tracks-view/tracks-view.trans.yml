@@ -2,8 +2,18 @@ en:
   label: "Tracks"
   idle: "Idle"
   now: "Now"
+  until: "until %time%"
+  state:
+    running: "Running"
+    complete: "Done"
+    failed: "Failed"
 
 fr:
   label: "Pistes"
   idle: "Inactif"
   now: "Maintenant"
+  until: "jusqu'à %time%"
+  state:
+    running: "En cours"
+    complete: "Terminé"
+    failed: "Échoué"

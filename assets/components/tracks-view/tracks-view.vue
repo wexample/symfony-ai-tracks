@@ -1,5 +1,6 @@
 <script>
 import DateService from '@wexample/symfony-loader/js/Services/DateService';
+import TracksBlockSpan from '../../js/Class/TracksBlockSpan';
 import TracksTimeScale from '../../js/Class/TracksTimeScale';
 
 const DOMAIN = 'WexampleSymfonyAiTracksBundle.components.tracks-view.tracks-view::';
@@ -14,6 +15,12 @@ const PAST_MS = 24 * 60 * MINUTE_MS;
 // The part of the room in sight left to what is to come.
 const AHEAD_SHARE = 0.25;
 
+// What is left after the last block to come.
+const TAIL_MS = 15 * MINUTE_MS;
+
+// How far from now, in pixels, still counts as being on it.
+const FOLLOW_TOLERANCE = 24;
+
 // How often time moves on: a pixel each time.
 const CLOCK_MS = MINUTE_MS / PIXELS_PER_MINUTE;
 
@@ -21,14 +28,15 @@ const CLOCK_MS = MINUTE_MS / PIXELS_PER_MINUTE;
 // now is. What was done is on its left, what is to come on its right.
 //
 // Who the tracks are is the page's to say; nothing here knows what runs on
-// them. It fills the room it is given and scrolls both ways, the names and the
+// them. A block that knows when it will be over is drawn whole and fills. It fills the room it is given and scrolls both ways, the names and the
 // hours staying in sight. Opened on now, it follows it until scrolled back.
 export default {
   template: '#vue-template-wexample-symfony-ai-tracks-bundle-components-tracks-view-tracks-view',
 
   props: {
-    // From top to bottom, each `{ id, label, icon, active }`: `active` while
-    // something runs on it.
+    // From top to bottom, each `{ id, label, detail, icon, active, blocks }`:
+    // `detail` where its label is not enough, `active` while something runs on
+    // it, `blocks` as TrackListService describes them.
     tracks: {
       type: Array,
       default: () => []
@@ -52,8 +60,26 @@ export default {
   computed: {
     scale() {
       const ahead = (this.visibleWidth * AHEAD_SHARE / PIXELS_PER_MINUTE) * MINUTE_MS;
+      const last = Math.max(...this.rows.flatMap(({ blocks }) => blocks.map(({ span }) => span.end + TAIL_MS)));
 
-      return new TracksTimeScale(this.start, this.now + ahead, PIXELS_PER_MINUTE);
+      return new TracksTimeScale(this.start, Math.max(this.now + ahead, last), PIXELS_PER_MINUTE);
+    },
+
+    rows() {
+      return this.tracks.map((track) => ({
+        ...track,
+        // One not started has no place in time yet, one over before the axis
+        // starts none any more.
+        blocks: (track.blocks ?? [])
+          .filter(({ dateStarted }) => dateStarted)
+          .map((block) => ({ ...block, span: this.spanOf(block) }))
+          .filter(({ span }) => span.end >= this.start)
+      }));
+    },
+
+    // Where the axis is scrolled to with now in its place.
+    nowScroll() {
+      return Math.max(0, this.nowX - this.visibleWidth * (1 - AHEAD_SHARE));
     },
 
     ticks() {
@@ -74,14 +100,19 @@ export default {
   },
 
   watch: {
-    // The end of the axis moved: kept in sight by whoever was looking at it.
-    'scale.width': {
+    // Now moved: kept in its place for whoever was looking at it.
+    nowScroll: {
       flush: 'post',
       handler() {
-        if (this.following) {
+        if (this.following && this.visibleWidth > 0) {
           this.showNow();
         }
       }
+    },
+
+    // What just started did so later than the last time the clock was read.
+    tracks() {
+      this.now = Date.now();
     }
   },
 
@@ -102,8 +133,8 @@ export default {
   },
 
   methods: {
-    t(key) {
-      return this.trans(`${DOMAIN}${key}`);
+    t(key, params = {}) {
+      return this.trans(`${DOMAIN}${key}`, params);
     },
 
     renderIcon(name) {
@@ -120,7 +151,51 @@ export default {
     },
 
     showNow() {
-      this.$refs.root.scrollLeft = this.$refs.root.scrollWidth;
+      this.$refs.root.scrollLeft = this.nowScroll;
+    },
+
+    spanOf({ state, dateStarted, dateEstimated, dateEnded }) {
+      const time = (date) => (date ? Date.parse(date) : null);
+
+      return new TracksBlockSpan({
+        running: state === 'running',
+        started: time(dateStarted),
+        estimated: time(dateEstimated),
+        ended: time(dateEnded)
+      }, this.now);
+    },
+
+    blockStyle({ span }) {
+      const x = this.scale.toX(Math.max(span.start, this.start));
+
+      return {
+        left: `${x}px`,
+        width: `${this.scale.toX(span.end) - x}px`,
+        '--tracks-block-progress': span.progress
+      };
+    },
+
+    // Its title is cut to its length: said whole, with its hours, on demand.
+    blockLabel({ title, state, error, span }) {
+      return [
+        title,
+        `${this.dateService.formatTime(span.start)} – ${this.dateService.formatTime(span.end)}`,
+        this.t(`state.${state}`),
+        error
+      ].filter(Boolean).join(' · ');
+    },
+
+    // When what runs on it will be over, when it is known.
+    stateOf({ active, blocks }) {
+      const running = blocks.find(({ state }) => state === 'running');
+
+      if (!active) {
+        return this.t('idle');
+      }
+
+      return running?.dateEstimated && running.span.end > this.now
+        ? this.t('until', { '%time%': this.dateService.formatTime(running.span.end) })
+        : null;
     },
 
     // The wheel goes through time, down toward what is to come; over the
@@ -142,9 +217,12 @@ export default {
     },
 
     onScroll() {
-      const { scrollLeft, clientWidth, scrollWidth } = this.$refs.root;
+      // Not in sight yet, it was scrolled by nobody.
+      if (this.visibleWidth <= 0) {
+        return;
+      }
 
-      this.following = scrollLeft + clientWidth >= scrollWidth - 2;
+      this.following = Math.abs(this.$refs.root.scrollLeft - this.nowScroll) <= FOLLOW_TOLERANCE;
     }
   }
 };

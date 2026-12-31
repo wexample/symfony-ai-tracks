@@ -27,17 +27,31 @@
                 </div>
             </div>
             <div class="tracks-view--rows" role="list">
-                <div v-for="track in tracks"
+                <div v-for="track in rows"
                      :key="track.id"
                      class="tracks-view--track"
                      :class="{ 'is-active': track.active }"
                      role="listitem">
                     <div class="tracks-view--head">
                         <span v-if="track.icon" class="tracks-view--icon" aria-hidden="true" v-html="renderIcon(track.icon)"></span>
-                        <span class="tracks-view--name">[[ track.label ]]</span>
-                        <span v-if="!track.active" class="tracks-view--state">[[ t('idle') ]]</span>
+                        <span class="tracks-view--names">
+                            <span class="tracks-view--name">[[ track.label ]]</span>
+                            <span v-if="track.detail" class="tracks-view--detail">[[ track.detail ]]</span>
+                        </span>
+                        <span v-if="stateOf(track)" class="tracks-view--state">[[ stateOf(track) ]]</span>
                     </div>
-                    <div class="tracks-view--lane"></div>
+                    <div class="tracks-view--lane">
+                        <div v-for="block in track.blocks"
+                             :key="block.id"
+                             class="tracks-view--block"
+                             :class="`is-${block.state}`"
+                             :style="blockStyle(block)"
+                             role="img"
+                             :aria-label="blockLabel(block)"
+                             :data-tooltip="blockLabel(block)">
+                            <span class="tracks-view--block-title">[[ block.title ]]</span>
+                        </div>
+                    </div>
                 </div>
             </div>
             {#- The column of the names, down to the foot. -#}

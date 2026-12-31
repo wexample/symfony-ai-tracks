@@ -5,14 +5,32 @@ What was done is on its left, what is to come on its right.
 
 ```twig
 {{ vue(render_pass, '@WexampleSymfonyAiTracksBundle/components/tracks-view', {
-    tracks: [{ id: 'me', label: 'Me', icon: 'ph:bold/user', active: false }],
+    tracks: [{ id: 'me', label: 'Me', icon: 'ph:bold/user', active: false, blocks: [] }],
 }) }}
 ```
 
-A track is `{ id, label, icon, active }`, `active` while something runs on it. It fills the
-room it is given and scrolls both ways, the names and the hours staying in sight; a day back
-can be reached. Opened on now, it follows it until scrolled back, and again once scrolled to
-its end. The wheel goes through time, or through the tracks over their names.
+A track is `{ id, label, detail, icon, active, blocks }`, `detail` where its label is not
+enough, `active` while something runs on it. It fills the room it is given and scrolls both
+ways, the names and the hours staying in sight; a day back can be reached. Opened on now, it
+follows it until scrolled away, and again once scrolled back to it. The wheel goes through time, or through the tracks over their names.
+
+## Blocks
+
+A block is something that takes time (`TrackBlock`): its title, who does it — a type of
+performer, and which one where there are several —, what it is asked, the blocks it comes
+after, and where it stands: `pending`, `running`, `complete` or `failed`. Where it is done is
+its linked entity. No track is kept: the same performer in the same place is one.
+
+One that knows when it will be over (`dateEstimated`) is drawn whole as soon as it starts, and
+fills; one that does not stretches as time goes. One that has not started is not drawn: it has
+no place in time yet. The view counts the time itself: it needs telling only when a block
+starts, ends, or changes.
+
+`TrackListService::describe()` turns blocks into the tracks they make, each with its blocks as
+the view takes them; what a track is called is left to add. `TrackBlockRepository::findLiveSince()`
+gives those left to do, running, or over since a given moment.
+
+The application needs the table: its own migration makes it.
 
 ## What belongs here, and what does not
 
@@ -27,7 +45,10 @@ and for the application to act upon.
 ## Where things are
 
 - `assets/components/tracks-view/tracks-view.vue` — the tracks.
+- `src/Entity/TrackBlock.php` — what stands on them.
+- `assets/js/Class/TracksBlockSpan.ts` — the time a block holds, and how much of
+  it has gone by.
 - `assets/js/Class/TracksTimeScale.ts` — where a moment stands on the axis, and
-  the round moments it is graduated at. It belongs to no framework.
+  the round moments it is graduated at. Neither belongs to a framework.
 
-The scale is tested on node alone, 22.18 and up: `node --test 'tests/js/*.test.ts'`.
+Both are tested on node alone, 22.18 and up: `node --test 'tests/js/*.test.ts'`.
