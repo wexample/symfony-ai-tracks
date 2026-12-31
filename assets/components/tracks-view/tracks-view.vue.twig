@@ -13,6 +13,7 @@
 {%- block vue_body -%}
     <div ref="root"
          class="tracks-view"
+         :class="{ 'is-linking': pulled }"
          tabindex="0"
          role="region"
          :aria-label="t('label')"
@@ -60,11 +61,13 @@
                                 :key="block.id"
                                 type="button"
                                 class="tracks-view--block"
-                                :class="`is-${block.state}`"
+                                :class="blockClass(block)"
+                                :data-block="block.id"
                                 :style="blockStyle(block)"
                                 :aria-label="blockLabel(block)"
-                                :aria-haspopup="addableAfter(block) ? 'menu' : null"
+                                :aria-haspopup="hasMenu(block) ? 'menu' : null"
                                 :data-tooltip="blockLabel(block)"
+                                @pointerdown="onBlockDown(block, $event)"
                                 @click="openMenu(track, block, $event)"
                                 @contextmenu="openMenu(track, block, $event)">
                             <span class="tracks-view--block-title">[[ block.title ]]</span>
@@ -77,11 +80,21 @@
             {#- Over every track and the room under them, behind their names. -#}
             <div class="tracks-view--lines" aria-hidden="true">
                 <span v-for="tick in ticks" :key="tick.time" class="tracks-view--line" :style="{ left: tick.x + 'px' }"></span>
-                <svg class="tracks-view--links" :width="scale.width" :height="rows.length * rowHeight">
-                    <g v-for="link in links" :key="link.id" class="tracks-view--link" :class="`is-${link.state}`">
+                <svg ref="links" class="tracks-view--links" :width="scale.width" :height="rows.length * rowHeight">
+                    <g v-for="link in links"
+                       :key="link.id"
+                       class="tracks-view--link"
+                       :class="[`is-${link.state}`, { 'is-removable': link.removable }]">
+                        {#- Wide enough to be pressed; the menu of the block does the same without a pointer. -#}
+                        <path v-if="link.removable"
+                              class="tracks-view--link-hit"
+                              :d="link.path + 'h.01'"
+                              :data-tooltip="t('unlink', { '%title%': find(link.from).block.title })"
+                              @click="unlink(link.from, link.to)"></path>
                         <path :d="link.path"></path>
                         <circle :cx="link.x" :cy="link.y" r="3"></circle>
                     </g>
+                    <path v-if="pulledPath" class="tracks-view--pulled" :class="{ 'is-reached': pulled.to }" :d="pulledPath"></path>
                 </svg>
                 <span class="tracks-view--now" :style="{ left: nowX + 'px' }"></span>
             </div>
@@ -93,7 +106,7 @@
                 :label="t('add')"
                 @open="menuOpen = true"
                 @close="menuOpen = false"
-                @select="$emit('add', $event.name, pointed)"
+                @select="onMenuSelect"
         ></context-menu>
     </div>
 {%- endblock -%}

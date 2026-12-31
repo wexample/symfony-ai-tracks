@@ -3,6 +3,7 @@ import ButtonMenu from '@wexample/symfony-design-system/components/button-menu/b
 import ContextMenu from '@wexample/symfony-design-system/components/context-menu/context-menu.vue';
 import DateService from '@wexample/symfony-loader/js/Services/DateService';
 import TracksBlockSpan from '../../js/Class/TracksBlockSpan';
+import TracksLinkable from '../../js/Class/TracksLinkable';
 import TracksLinks from '../../js/Class/TracksLinks';
 import TracksPlan from '../../js/Class/TracksPlan';
 import TracksTimeScale from '../../js/Class/TracksTimeScale';
@@ -28,13 +29,21 @@ const FOLLOW_TOLERANCE = 24;
 // How often time moves on: a pixel each time.
 const CLOCK_MS = MINUTE_MS / PIXELS_PER_MINUTE;
 
+// How far a block is pulled, in pixels, before a link comes out of it: under
+// that, it was pressed.
+const PULL_TOLERANCE = 4;
+
+// What tells, in the menu of a block, a link to remove from a performer.
+const UNLINK = 'unlink/';
+
 // Who does what, side by side: a row each, time going sideways, a line where
 // now is. What was done is on its left, what is to come on its right.
 //
 // Who the tracks are is the page's to say; nothing here knows what runs on
 // them. A block that knows when it will be over is drawn whole and fills; one
 // still to come stands where its turn should be, and moves with what is before.
-// A line leads from each to what comes after it. It fills the room it is given and scrolls both ways, the names and the
+// A line leads from each to what comes after it; pulled out of a block, one is
+// told as asked for. It fills the room it is given and scrolls both ways, the names and the
 // hours staying in sight. Opened on now, it follows it until scrolled back.
 export default {
   template: '#vue-template-wexample-symfony-ai-tracks-bundle-components-tracks-view-tracks-view',
@@ -64,10 +73,17 @@ export default {
     returnTrack: {
       type: String,
       default: null
+    },
+    // Whether what comes after what may be changed from here, as long as it has
+    // not started: told as `link` and `unlink`, `{ track, block, after }`,
+    // `block` being the one that waits and `after` the id of what it waits for.
+    linkable: {
+      type: Boolean,
+      default: false
     }
   },
 
-  emits: ['add'],
+  emits: ['add', 'link', 'unlink'],
 
   data() {
     const now = Date.now();
@@ -85,7 +101,10 @@ export default {
       // The block its menu is open on, `{ track, block }`: kept once closed,
       // for what was chosen in it.
       pointed: null,
-      menuOpen: false
+      menuOpen: false,
+      // The link being pulled out of a block: `from` its id, `x` and `y` where
+      // the pointer is on the axis, `to` the block under it that may take it.
+      pulled: null
     };
   },
 
@@ -133,19 +152,55 @@ export default {
           state
         }))),
         returnRow < 0 ? null : returnRow
-      ).links.map(({ id, state, ...link }) => {
+      ).links.map(({ id, from, to, state, ...link }) => {
         const x = this.scale.toX(link.toTime);
         const y = this.rowMiddle(link.toRow);
+        // Round what stands between the two, not through it.
+        const across = this.rows[link.toRow].blocks.some(({ span }) => span.start >= link.fromTime && span.end <= link.toTime)
+          ? y + (this.rowHeight / 2 - 2) * (link.fromRow < link.toRow ? -1 : 1)
+          : y;
 
         return {
           id,
+          from,
+          to,
           state,
+          // Whatever has not started may still change.
+          removable: this.linkable && null !== to && ['pending', 'held'].includes(state),
           x,
           y,
           // Along the end of what it leaves, then across to where it goes.
-          path: `M${this.scale.toX(link.fromTime)} ${this.rowMiddle(link.fromRow)}V${y}H${x}`
+          path: `M${this.scale.toX(link.fromTime)} ${this.rowMiddle(link.fromRow)}V${across}H${x}V${y}`
         };
       });
+    },
+
+    // The blocks each may be linked to, by its id: none, and it leads nowhere
+    // new.
+    followers() {
+      const blocks = this.linkable
+        ? this.tracks.flatMap((track) => (track.blocks ?? []).map(({ id, after, state }) => ({
+          id,
+          place: track.subjectId ?? null,
+          after: after ?? [],
+          state
+        })))
+        : [];
+      const linkable = new TracksLinkable(blocks);
+
+      return new Map(blocks.map(({ id }) => [id, linkable.followersOf(id)]));
+    },
+
+    pulledPath() {
+      const row = this.rows.findIndex(({ blocks }) => blocks.some(({ id }) => id === this.pulled?.from));
+
+      if (row < 0) {
+        return null;
+      }
+
+      const { span } = this.rows[row].blocks.find(({ id }) => id === this.pulled.from);
+
+      return `M${this.scale.toX(span.end)} ${this.rowMiddle(row)}L${this.pulled.x} ${this.pulled.y}`;
     },
 
     // Where what is to come should stand.
@@ -164,12 +219,30 @@ export default {
     },
 
     pointedItems() {
-      return this.pointed && this.performers.length
+      if (!this.pointed) {
+        return [];
+      }
+
+      const { block } = this.pointed;
+      const items = this.addableAfter(block)
         ? [
-          { type: 'separator', label: this.t('add_after', { '%title%': this.pointed.block.title }) },
+          { type: 'separator', label: this.t('add_after', { '%title%': block.title }) },
           ...this.performerItems
         ]
         : [];
+      const removable = this.links.filter(({ to, removable: may }) => may && to === block.id);
+
+      return removable.length
+        ? [
+          ...items,
+          { type: 'separator', label: this.t('links') },
+          ...removable.map(({ from }) => ({
+            name: `${UNLINK}${from}`,
+            label: this.t('unlink', { '%title%': this.find(from).block.title }),
+            icon: 'ph:bold/link-break'
+          }))
+        ]
+        : items;
     },
 
     // Where the axis is scrolled to with now in its place.
@@ -199,8 +272,9 @@ export default {
     nowScroll: {
       flush: 'post',
       handler() {
-        // A menu pointing at a block closes on what moves under it.
-        if (this.following && this.visibleWidth > 0 && !this.menuOpen) {
+        // A menu pointing at a block closes on what moves under it, and a link
+        // is being led to one.
+        if (this.following && this.visibleWidth > 0 && !this.menuOpen && !this.pulled) {
           this.showNow();
         }
       }
@@ -225,6 +299,7 @@ export default {
   },
 
   beforeUnmount() {
+    this.letGo?.();
     this.sizeObserver?.disconnect();
     clearInterval(this.clock);
   },
@@ -281,8 +356,13 @@ export default {
       return this.performers.length > 0 && 'failed' !== state;
     },
 
+    hasMenu(block) {
+      return this.addableAfter(block) || this.links.some(({ to, removable }) => removable && to === block.id);
+    },
+
     openMenu(track, block, event) {
-      if (!this.addableAfter(block)) {
+      // What ends the pull of a link is no press; from the keyboard, it is one.
+      if ((event.detail && this.pulling) || !this.hasMenu(block)) {
         return;
       }
 
@@ -292,6 +372,98 @@ export default {
       this.pointed = { track, block };
       // Pressed from the keyboard it has no point: under the block, then.
       this.$refs.menu.openAt(event.detail ? event.clientX : left, event.detail ? event.clientY : bottom);
+    },
+
+    onMenuSelect({ name }) {
+      if (name.startsWith(UNLINK)) {
+        this.unlink(name.slice(UNLINK.length), this.pointed.block.id);
+      } else {
+        this.$emit('add', name, this.pointed);
+      }
+    },
+
+    find(id) {
+      for (const track of this.rows) {
+        const block = track.blocks.find((other) => other.id === id);
+
+        if (block) {
+          return { track, block };
+        }
+      }
+
+      return null;
+    },
+
+    unlink(after, id) {
+      this.$emit('unlink', { ...this.find(id), after });
+    },
+
+    blockClass({ id, state }) {
+      return [
+        `is-${state}`,
+        {
+          'is-source': this.followers.get(id)?.length,
+          'is-target': this.pulled && this.followers.get(this.pulled.from)?.includes(id),
+          'is-reached': this.pulled?.to === id
+        }
+      ];
+    },
+
+    // Pulled away from a block, a link comes out of its end and follows the
+    // pointer, to be let go over one that may come after it. A finger scrolls.
+    onBlockDown({ id }, event) {
+      this.pulling = false;
+
+      if (event.button || 'touch' === event.pointerType || !this.followers.get(id)?.length) {
+        return;
+      }
+
+      const listeners = new AbortController();
+      const listen = (name, handler) => window.addEventListener(name, handler, { signal: listeners.signal, capture: true });
+
+      this.letGo = () => {
+        listeners.abort();
+        this.letGo = null;
+        this.pulled = null;
+      };
+
+      listen('pointermove', (move) => {
+        this.pulling ||= Math.hypot(move.clientX - event.clientX, move.clientY - event.clientY) > PULL_TOLERANCE;
+
+        if (this.pulling) {
+          this.pull(id, move);
+        }
+      });
+      listen('pointerup', () => {
+        const to = this.pulled?.to;
+
+        this.letGo();
+
+        if (to) {
+          this.$emit('link', { ...this.find(to), after: id });
+        }
+      });
+      listen('pointercancel', () => this.letGo());
+      listen('keydown', (key) => {
+        if ('Escape' === key.key && this.pulled) {
+          key.stopPropagation();
+          this.letGo();
+        }
+      });
+    },
+
+    pull(from, { clientX, clientY }) {
+      const { left, top } = this.$refs.links.getBoundingClientRect();
+      const under = document.elementsFromPoint(clientX, clientY)
+        .find((element) => element.matches('.tracks-view--block') && this.$refs.root.contains(element));
+      const to = under?.dataset.block;
+
+      this.pulled = {
+        from,
+        x: clientX - left,
+        y: clientY - top,
+        to: this.followers.get(from)?.includes(to) ? to : null
+      };
     },
 
     // Its title is cut to its length: said whole, with its hours, on demand.

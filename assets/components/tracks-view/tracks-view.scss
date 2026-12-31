@@ -201,6 +201,29 @@
   &.is-failed {
     @include feedback.feedback-error;
   }
+
+  // Where a link may be pulled from.
+  &.is-source:hover::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: var(--space-2);
+    width: 6px;
+    height: 6px;
+    transform: translateY(-50%);
+    border: 2px solid var(--feedback-color);
+    border-radius: 50%;
+    background: var(--surface-zone);
+  }
+
+  // While one is being pulled, what may take it stands out of the rest.
+  .is-linking &:not(.is-target) {
+    opacity: 0.5;
+  }
+
+  &.is-reached {
+    outline: 2px solid var(--color-selected);
+  }
 }
 
 .tracks-view--block-title {
@@ -240,6 +263,22 @@
   left: 0;
 }
 
+.tracks-view.is-linking {
+  user-select: none;
+  cursor: crosshair;
+}
+
+.tracks-view--pulled {
+  fill: none;
+  stroke: var(--color-selected);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+
+  &.is-reached {
+    stroke-dasharray: none;
+  }
+}
+
 .tracks-view--link {
   @include feedback.feedback-base;
   fill: var(--feedback-color);
@@ -260,5 +299,25 @@
 
   &.is-failed {
     @include feedback.feedback-error;
+  }
+
+  // About to be removed.
+  &.is-removable:hover {
+    @include feedback.feedback-error;
+    stroke-width: 2;
+  }
+
+  .tracks-view--link-hit {
+    stroke: transparent;
+    stroke-width: 12;
+    stroke-dasharray: none;
+    stroke-linecap: round;
+    pointer-events: stroke;
+    cursor: pointer;
+
+    // It would be in the way of the block a link is led to.
+    .is-linking & {
+      pointer-events: none;
+    }
   }
 }

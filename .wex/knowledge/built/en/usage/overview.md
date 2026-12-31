@@ -31,6 +31,12 @@ A line leads from each block to those that come after it (`TracksLinks`); two th
 each other in time have none. What nothing follows, or what failed, leads to the track named by
 `return-track`, if one is: a mark, which asks nothing.
 
+With `linkable`, what comes after what may be changed from the view: a line is pulled from a block
+to one that has not started, and one pressed is removed — the menu of the block that waits does it
+too. `TracksLinkable` says what may take one: never a block that waits for the other already, nor
+one done elsewhere (`subjectId` of its track). Told as `link` and `unlink`, `{ track, block, after }`,
+`block` waiting for the one `after` names; the application writes it, and may refuse.
+
 `TrackListService::describe()` turns blocks into the tracks they make, each with its blocks as
 the view takes them; what a track is called is left to add. `TrackBlockRepository::findLiveSince()`
 gives those left to do, running, or over since a given moment.
@@ -63,9 +69,10 @@ and for the application to act upon.
 - `src/Entity/TrackBlock.php` — what stands on them.
 - `assets/js/Class/TracksBlockSpan.ts` — the time a block holds, and how much of
   it has gone by.
+- `assets/js/Class/TracksLinkable.ts` — what may be made to come after what.
 - `assets/js/Class/TracksLinks.ts` — what leads to what.
 - `assets/js/Class/TracksPlan.ts` — when what is still to come should start.
 - `assets/js/Class/TracksTimeScale.ts` — where a moment stands on the axis, and
-  the round moments it is graduated at. None of the four belongs to a framework.
+  the round moments it is graduated at. None of the five belongs to a framework.
 
 They are tested on node alone, 22.18 and up: `node --test 'tests/js/*.test.ts'`.

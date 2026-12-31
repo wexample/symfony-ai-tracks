@@ -8,9 +8,14 @@ export type TracksLinksBlock = {
   state: string;
 };
 
-/** From the end of a block to where it leads: `state` is what the link is drawn as. */
+/**
+ * From the end of a block to where it leads: `to` is the block it leads to,
+ * null for the track it comes back to, `state` what the link is drawn as.
+ */
 export type TracksLink = {
   id: string;
+  from: string;
+  to: string | null;
   fromRow: number;
   fromTime: number;
   toRow: number;
@@ -38,6 +43,8 @@ export default class TracksLinks {
         if (before) {
           this.links.push({
             id: `${id}/${block.id}`,
+            from: id,
+            to: block.id,
             fromRow: before.row,
             fromTime: before.end,
             toRow: block.row,
@@ -51,6 +58,8 @@ export default class TracksLinks {
       if (null !== returnRow && ('failed' === block.state || ('held' !== block.state && !followed.has(block.id)))) {
         this.links.push({
           id: `${block.id}/`,
+          from: block.id,
+          to: null,
           fromRow: block.row,
           fromTime: block.end,
           toRow: returnRow,
