@@ -12,7 +12,7 @@ What was done is on its left, what is to come on its right.
 A track is `{ id, label, icon, active }`, `active` while something runs on it. It fills the
 room it is given and scrolls both ways, the names and the hours staying in sight; a day back
 can be reached. Opened on now, it follows it until scrolled back, and again once scrolled to
-its end.
+its end. The wheel goes through time, or through the tracks over their names.
 
 ## What belongs here, and what does not
 

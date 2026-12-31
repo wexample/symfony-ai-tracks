@@ -123,6 +123,24 @@ export default {
       this.$refs.root.scrollLeft = this.$refs.root.scrollWidth;
     },
 
+    // The wheel goes through time, down toward what is to come; over the
+    // names, through the tracks.
+    onWheel(event) {
+      const root = this.$refs.root;
+
+      if (event.ctrlKey || event.metaKey || !event.deltaY || event.deltaX || event.target.closest('.tracks-view--head, .tracks-view--corner')) {
+        return;
+      }
+
+      const before = root.scrollLeft;
+      root.scrollLeft += event.deltaY;
+
+      // Against an end, the wheel goes on to the page.
+      if (root.scrollLeft !== before) {
+        event.preventDefault();
+      }
+    },
+
     onScroll() {
       const { scrollLeft, clientWidth, scrollWidth } = this.$refs.root;
 

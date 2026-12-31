@@ -11,7 +11,8 @@
          tabindex="0"
          role="region"
          :aria-label="t('label')"
-         @scroll.passive="onScroll">
+         @scroll.passive="onScroll"
+         @wheel="onWheel">
         <div class="tracks-view--surface" :style="{ '--tracks-axis-width': scale.width + 'px' }">
             <div class="tracks-view--ruler">
                 <div ref="corner" class="tracks-view--corner"></div>
