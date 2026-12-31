@@ -14,3 +14,7 @@ services:
     alias: Wexample\SymfonyAiTracks\Repository\TrackBlockRepository
   test.track_list_service:
     alias: Wexample\SymfonyAiTracks\Service\TrackListService
+  test.track_performer_registry:
+    alias: Wexample\SymfonyAiTracks\Service\TrackPerformerRegistry
+  Wexample\SymfonyAiTracks\Tests\Fixtures\App\Service\TimerPerformer:
+    autoconfigure: true

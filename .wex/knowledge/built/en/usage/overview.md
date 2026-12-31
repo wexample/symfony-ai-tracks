@@ -32,6 +32,15 @@ gives those left to do, running, or over since a given moment.
 
 The application needs the table: its own migration makes it.
 
+## Performers
+
+Who may be given a block is a service implementing `TrackPerformerInterface`, whichever bundle
+ships it: its name, the one blocks carry, its label, its icon, and the route of the page asking
+for what a block of its own needs — a form each, the application's. `TrackPerformerRegistry::describe()`
+gives them to the browser. Handed to the view as `performers`, they are offered by a button over
+the names of the tracks; one chosen is told as `add`, with its name: opening its page, and adding
+the block, is the application's.
+
 ## What belongs here, and what does not
 
 The package knows tracks, what stands on them, and time. Who the tracks are and what runs on

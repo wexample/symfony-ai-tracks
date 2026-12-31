@@ -44,6 +44,7 @@ class TrackBlockRepositoryTest extends KernelTestCase
             array_map(static fn (TrackBlock $block): string => $block->getTitle(), $this->blocks->findLiveSince(new DateTime('2026-05-01')))
         );
         $this->assertCount(4, $this->blocks->findBySubject($project));
+        $this->assertEquals([$project->getId()], $this->blocks->findSubjectIdsLeft(Project::class));
         $this->assertCount(4, $this->blocks->findBySubjectClass(Project::class));
         $this->assertSame([], $this->blocks->findBySubject($this->persist(new Project())));
     }
@@ -67,6 +68,14 @@ class TrackBlockRepositoryTest extends KernelTestCase
         $this->assertSame([true, false, false], array_column($tracks, 'active'));
         $this->assertSame('2026-05-01T10:00:00+00:00', $tracks[0]['blocks'][1]['dateStarted']);
         $this->assertSame($here->getId()->toRfc4122(), $tracks[0]['subjectId']);
+    }
+
+    public function testEachPerformerIsDescribedForTheBrowser(): void
+    {
+        $this->assertSame(
+            [['name' => 'timer', 'label' => 'Timer', 'icon' => 'ph:bold/timer', 'formRoute' => null]],
+            self::getContainer()->get('test.track_performer_registry')->describe()
+        );
     }
 
     private function block(

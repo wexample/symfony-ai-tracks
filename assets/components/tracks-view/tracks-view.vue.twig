@@ -1,5 +1,9 @@
 {%- extends '@WexampleSymfonyDesignSystemBundle/components/_abstract/vue/vue.vue.twig' -%}
 
+{%- block vue_require -%}
+    {{- vue_require(render_pass, '@WexampleSymfonyDesignSystemBundle/components/button-menu') -}}
+{%- endblock -%}
+
 {%- block vue_config -%}
     {{ parent() }}
     {{ trans_js(render_pass, 'WexampleSymfonyAiTracksBundle.components.tracks-view.tracks-view::*') }}
@@ -15,7 +19,17 @@
          @wheel="onWheel">
         <div class="tracks-view--surface" :style="{ '--tracks-axis-width': scale.width + 'px' }">
             <div class="tracks-view--ruler">
-                <div ref="corner" class="tracks-view--corner"></div>
+                <div ref="corner" class="tracks-view--corner">
+                    <button-menu
+                            v-if="performers.length"
+                            icon="ph:bold/plus"
+                            size="compact"
+                            button-class="button--flat button--compact"
+                            :items="performerItems"
+                            :attr="{ 'aria-label': t('add'), 'data-tooltip': t('add') }"
+                            @select="$emit('add', $event.name)"
+                    ></button-menu>
+                </div>
                 <div class="tracks-view--axis" aria-hidden="true">
                     <span v-for="tick in ticks"
                           :key="tick.time"

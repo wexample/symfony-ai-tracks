@@ -1,6 +1,8 @@
 en:
   label: "Tracks"
+  add: "Add a block"
   idle: "Idle"
+  waiting: "Waiting"
   now: "Now"
   until: "until %time%"
   state:
@@ -10,7 +12,9 @@ en:
 
 fr:
   label: "Pistes"
+  add: "Ajouter un bloc"
   idle: "Inactif"
+  waiting: "En attente"
   now: "Maintenant"
   until: "jusqu'à %time%"
   state:

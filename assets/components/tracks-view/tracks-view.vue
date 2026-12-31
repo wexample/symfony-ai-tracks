@@ -1,4 +1,5 @@
 <script>
+import ButtonMenu from '@wexample/symfony-design-system/components/button-menu/button-menu.vue';
 import DateService from '@wexample/symfony-loader/js/Services/DateService';
 import TracksBlockSpan from '../../js/Class/TracksBlockSpan';
 import TracksTimeScale from '../../js/Class/TracksTimeScale';
@@ -33,7 +34,17 @@ const CLOCK_MS = MINUTE_MS / PIXELS_PER_MINUTE;
 export default {
   template: '#vue-template-wexample-symfony-ai-tracks-bundle-components-tracks-view-tracks-view',
 
+  components: {
+    ButtonMenu
+  },
+
   props: {
+    // Who a block may be given to from here, each `{ name, label, icon }`: one
+    // chosen is told as `add`, its name with it.
+    performers: {
+      type: Array,
+      default: () => []
+    },
     // From top to bottom, each `{ id, label, detail, icon, active, blocks }`:
     // `detail` where its label is not enough, `active` while something runs on
     // it, `blocks` as TrackListService describes them.
@@ -42,6 +53,8 @@ export default {
       default: () => []
     }
   },
+
+  emits: ['add'],
 
   data() {
     const now = Date.now();
@@ -65,9 +78,14 @@ export default {
       return new TracksTimeScale(this.start, Math.max(this.now + ahead, last), PIXELS_PER_MINUTE);
     },
 
+    performerItems() {
+      return this.performers.map(({ name, label, icon }) => ({ name, label, icon }));
+    },
+
     rows() {
       return this.tracks.map((track) => ({
         ...track,
+        waiting: (track.blocks ?? []).some(({ state }) => state === 'pending'),
         // One not started has no place in time yet, one over before the axis
         // starts none any more.
         blocks: (track.blocks ?? [])
@@ -185,12 +203,13 @@ export default {
       ].filter(Boolean).join(' · ');
     },
 
-    // When what runs on it will be over, when it is known.
-    stateOf({ active, blocks }) {
+    // When what runs on it will be over, when it is known; else whether
+    // something is to come.
+    stateOf({ active, waiting, blocks }) {
       const running = blocks.find(({ state }) => state === 'running');
 
       if (!active) {
-        return this.t('idle');
+        return this.t(waiting ? 'waiting' : 'idle');
       }
 
       return running?.dateEstimated && running.span.end > this.now

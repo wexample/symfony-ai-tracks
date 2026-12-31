@@ -51,6 +51,10 @@
 
 .tracks-view--corner {
   z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 var(--space-1);
 }
 
 .tracks-view--axis {

@@ -5,6 +5,7 @@ namespace Wexample\SymfonyAiTracks\Repository;
 use DateTimeInterface;
 use Doctrine\DBAL\Types\Types;
 use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
 use Wexample\SymfonyAiTracks\Entity\TrackBlock;
 use Wexample\SymfonyAiTracks\Entity\Traits\Manipulator\TrackBlockEntityManipulatorTrait;
 use Wexample\SymfonyAiTracks\Enum\TrackBlockState;
@@ -19,6 +20,8 @@ use Wexample\SymfonyHelpers\Repository\AbstractRepository;
 class TrackBlockRepository extends AbstractRepository
 {
     use TrackBlockEntityManipulatorTrait;
+
+    private const array STATES_LEFT = [TrackBlockState::Pending->value, TrackBlockState::Running->value];
 
     /** A block whose turn has not come, done by $performerType in $subject. */
     public function createNewTrackBlock(
@@ -40,12 +43,29 @@ class TrackBlockRepository extends AbstractRepository
         return $this->createQueryBuilder('block')
             ->where('block.state IN (:left)')
             ->orWhere('block.dateEnded >= :since')
-            ->setParameter('left', [TrackBlockState::Pending->value, TrackBlockState::Running->value])
+            ->setParameter('left', self::STATES_LEFT)
             ->setParameter('since', $since, Types::DATETIME_MUTABLE)
             ->orderBy('block.dateCreated', 'ASC')
             ->addOrderBy('block.id', 'ASC')
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return list<Uuid> the subjects of that class with something left to do, or running
+     */
+    public function findSubjectIdsLeft(string $class): array
+    {
+        return array_column($this->createQueryBuilder('block')
+            ->select('DISTINCT block.entityId')
+            ->where('block.state IN (:left)')
+            ->andWhere('block.entityType = :type')
+            ->setParameter('left', self::STATES_LEFT)
+            ->setParameter('type', $class)
+            ->getQuery()
+            ->getResult(), 'entityId');
     }
 
     /** @return list<TrackBlock> those done in $subject */
