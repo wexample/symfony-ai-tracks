@@ -23,7 +23,7 @@ final readonly class TrackListService
      *     performerId: string|null,
      *     subjectId: string|null,
      *     active: bool,
-     *     blocks: list<array<string, string|null>>
+     *     blocks: list<array<string, mixed>>
      * }>
      */
     public function describe(iterable $blocks): array
@@ -50,13 +50,15 @@ final readonly class TrackListService
         return array_values($tracks);
     }
 
-    /** @return array<string, string|null> */
+    /** @return array<string, mixed> */
     private function describeBlock(TrackBlock $block): array
     {
         return [
             'id' => $block->getId()->toRfc4122(),
             'title' => $block->getTitle(),
             'state' => $block->getState()->value,
+            'after' => $block->getAfter(),
+            'durationEstimated' => $block->getDurationEstimated(),
             'dateStarted' => $this->date($block->getDateStarted()),
             'dateEstimated' => $this->date($block->getDateEstimated()),
             'dateEnded' => $this->date($block->getDateEnded()),

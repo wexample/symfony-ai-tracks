@@ -1,7 +1,9 @@
 <script>
 import ButtonMenu from '@wexample/symfony-design-system/components/button-menu/button-menu.vue';
+import ContextMenu from '@wexample/symfony-design-system/components/context-menu/context-menu.vue';
 import DateService from '@wexample/symfony-loader/js/Services/DateService';
 import TracksBlockSpan from '../../js/Class/TracksBlockSpan';
+import TracksPlan from '../../js/Class/TracksPlan';
 import TracksTimeScale from '../../js/Class/TracksTimeScale';
 
 const DOMAIN = 'WexampleSymfonyAiTracksBundle.components.tracks-view.tracks-view::';
@@ -29,18 +31,21 @@ const CLOCK_MS = MINUTE_MS / PIXELS_PER_MINUTE;
 // now is. What was done is on its left, what is to come on its right.
 //
 // Who the tracks are is the page's to say; nothing here knows what runs on
-// them. A block that knows when it will be over is drawn whole and fills. It fills the room it is given and scrolls both ways, the names and the
+// them. A block that knows when it will be over is drawn whole and fills; one
+// still to come stands where its turn should be, and moves with what is before. It fills the room it is given and scrolls both ways, the names and the
 // hours staying in sight. Opened on now, it follows it until scrolled back.
 export default {
   template: '#vue-template-wexample-symfony-ai-tracks-bundle-components-tracks-view-tracks-view',
 
   components: {
-    ButtonMenu
+    ButtonMenu,
+    ContextMenu
   },
 
   props: {
     // Who a block may be given to from here, each `{ name, label, icon }`: one
-    // chosen is told as `add`, its name with it.
+    // chosen is told as `add`, its name with it, and `{ track, block }` when it
+    // is to come after a block.
     performers: {
       type: Array,
       default: () => []
@@ -66,7 +71,11 @@ export default {
       start: now - PAST_MS,
       // The width of the axis in sight.
       visibleWidth: 0,
-      following: true
+      following: true,
+      // The block its menu is open on, `{ track, block }`: kept once closed,
+      // for what was chosen in it.
+      pointed: null,
+      menuOpen: false
     };
   },
 
@@ -86,13 +95,43 @@ export default {
       return this.tracks.map((track) => ({
         ...track,
         waiting: (track.blocks ?? []).some(({ state }) => state === 'pending'),
-        // One not started has no place in time yet, one over before the axis
-        // starts none any more.
+        // One over before the axis starts has no place on it any more.
         blocks: (track.blocks ?? [])
-          .filter(({ dateStarted }) => dateStarted)
-          .map((block) => ({ ...block, span: this.spanOf(block) }))
+          .map((block) => {
+            const planned = this.plan.spanOf(block.id);
+
+            return {
+              ...block,
+              state: planned?.held ? 'held' : block.state,
+              span: planned ? { ...planned, progress: 0 } : this.spanOf(block)
+            };
+          })
           .filter(({ span }) => span.end >= this.start)
       }));
+    },
+
+    // Where what is to come should stand.
+    plan() {
+      return new TracksPlan(
+        this.tracks.flatMap((track) => (track.blocks ?? []).map((block) => ({
+          id: block.id,
+          track: track.id,
+          after: block.after ?? [],
+          end: block.dateStarted ? this.spanOf(block).end : null,
+          over: 'failed' !== block.state,
+          duration: null === (block.durationEstimated ?? null) ? null : block.durationEstimated * 1000
+        }))),
+        this.now
+      );
+    },
+
+    pointedItems() {
+      return this.pointed && this.performers.length
+        ? [
+          { type: 'separator', label: this.t('add_after', { '%title%': this.pointed.block.title }) },
+          ...this.performerItems
+        ]
+        : [];
     },
 
     // Where the axis is scrolled to with now in its place.
@@ -122,7 +161,8 @@ export default {
     nowScroll: {
       flush: 'post',
       handler() {
-        if (this.following && this.visibleWidth > 0) {
+        // A menu pointing at a block closes on what moves under it.
+        if (this.following && this.visibleWidth > 0 && !this.menuOpen) {
           this.showNow();
         }
       }
@@ -191,6 +231,24 @@ export default {
         width: `${this.scale.toX(span.end) - x}px`,
         '--tracks-block-progress': span.progress
       };
+    },
+
+    // Behind one that failed, another would wait for nothing.
+    addableAfter({ state }) {
+      return this.performers.length > 0 && 'failed' !== state;
+    },
+
+    openMenu(track, block, event) {
+      if (!this.addableAfter(block)) {
+        return;
+      }
+
+      const { left, bottom } = event.currentTarget.getBoundingClientRect();
+
+      event.preventDefault();
+      this.pointed = { track, block };
+      // Pressed from the keyboard it has no point: under the block, then.
+      this.$refs.menu.openAt(event.detail ? event.clientX : left, event.detail ? event.clientY : bottom);
     },
 
     // Its title is cut to its length: said whole, with its hours, on demand.

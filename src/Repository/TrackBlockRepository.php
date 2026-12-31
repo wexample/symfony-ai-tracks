@@ -68,6 +68,18 @@ class TrackBlockRepository extends AbstractRepository
             ->getResult(), 'entityId');
     }
 
+    /** That block, and only if it is done in $subject. */
+    public function findOneOfSubject(
+        AbstractEntityInterface $subject,
+        Uuid $id
+    ): ?TrackBlock {
+        return $this->findOneBy([
+            'id' => $id,
+            'entityType' => $this->getEntityManager()->getClassMetadata($subject::class)->getName(),
+            'entityId' => $subject->getId(),
+        ]);
+    }
+
     /** @return list<TrackBlock> those done in $subject */
     public function findBySubject(AbstractEntityInterface $subject): array
     {

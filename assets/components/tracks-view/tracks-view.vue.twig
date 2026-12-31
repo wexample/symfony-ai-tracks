@@ -2,6 +2,7 @@
 
 {%- block vue_require -%}
     {{- vue_require(render_pass, '@WexampleSymfonyDesignSystemBundle/components/button-menu') -}}
+    {{- vue_require(render_pass, '@WexampleSymfonyDesignSystemBundle/components/context-menu') -}}
 {%- endblock -%}
 
 {%- block vue_config -%}
@@ -55,16 +56,19 @@
                         <span v-if="stateOf(track)" class="tracks-view--state">[[ stateOf(track) ]]</span>
                     </div>
                     <div class="tracks-view--lane">
-                        <div v-for="block in track.blocks"
-                             :key="block.id"
-                             class="tracks-view--block"
-                             :class="`is-${block.state}`"
-                             :style="blockStyle(block)"
-                             role="img"
-                             :aria-label="blockLabel(block)"
-                             :data-tooltip="blockLabel(block)">
+                        <button v-for="block in track.blocks"
+                                :key="block.id"
+                                type="button"
+                                class="tracks-view--block"
+                                :class="`is-${block.state}`"
+                                :style="blockStyle(block)"
+                                :aria-label="blockLabel(block)"
+                                :aria-haspopup="addableAfter(block) ? 'menu' : null"
+                                :data-tooltip="blockLabel(block)"
+                                @click="openMenu(track, block, $event)"
+                                @contextmenu="openMenu(track, block, $event)">
                             <span class="tracks-view--block-title">[[ block.title ]]</span>
-                        </div>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -76,5 +80,14 @@
                 <span class="tracks-view--now" :style="{ left: nowX + 'px' }"></span>
             </div>
         </div>
+        {#- One for all the blocks, opened where one was pressed. -#}
+        <context-menu
+                ref="menu"
+                :items="pointedItems"
+                :label="t('add')"
+                @open="menuOpen = true"
+                @close="menuOpen = false"
+                @select="$emit('add', $event.name, pointed)"
+        ></context-menu>
     </div>
 {%- endblock -%}

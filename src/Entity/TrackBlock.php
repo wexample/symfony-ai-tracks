@@ -54,6 +54,10 @@ class TrackBlock extends AbstractEntity
     #[ORM\Column(type: Types::STRING, length: 16, enumType: TrackBlockState::class)]
     protected TrackBlockState $state = TrackBlockState::Pending;
 
+    /** How long it should take, in seconds, for a performer that can tell. */
+    #[ORM\Column(type: Types::FLOAT, nullable: true)]
+    protected ?float $durationEstimated = null;
+
     #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
     protected ?DateTimeInterface $dateCreated = null;
 
@@ -137,6 +141,18 @@ class TrackBlock extends AbstractEntity
     public function isRunning(): bool
     {
         return TrackBlockState::Running === $this->state;
+    }
+
+    public function getDurationEstimated(): ?float
+    {
+        return $this->durationEstimated;
+    }
+
+    public function setDurationEstimated(?float $durationEstimated): static
+    {
+        $this->durationEstimated = $durationEstimated;
+
+        return $this;
     }
 
     public function getDateCreated(): ?DateTimeInterface

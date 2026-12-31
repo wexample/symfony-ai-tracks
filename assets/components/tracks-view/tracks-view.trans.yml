@@ -1,6 +1,7 @@
 en:
   label: "Tracks"
   add: "Add a block"
+  add_after: "After “%title%”"
   idle: "Idle"
   waiting: "Waiting"
   now: "Now"
@@ -9,10 +10,13 @@ en:
     running: "Running"
     complete: "Done"
     failed: "Failed"
+    pending: "To come"
+    held: "Held up by a failure"
 
 fr:
   label: "Pistes"
   add: "Ajouter un bloc"
+  add_after: "Après « %title% »"
   idle: "Inactif"
   waiting: "En attente"
   now: "Maintenant"
@@ -21,3 +25,5 @@ fr:
     running: "En cours"
     complete: "Terminé"
     failed: "Échoué"
+    pending: "À venir"
+    held: "Bloqué par un échec"

@@ -153,9 +153,21 @@
   // The shortest is still there to be seen, and pointed at.
   min-width: 4px;
   overflow: hidden;
+  padding: 0;
   border: 1px solid var(--feedback-fill);
   border-radius: var(--radius-box);
   background: var(--feedback-bg);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+
+  &[aria-haspopup] {
+    cursor: pointer;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-selected);
+  }
 
   &::before {
     content: '';
@@ -172,6 +184,18 @@
 
   &.is-complete {
     @include feedback.feedback-success;
+  }
+
+  // Still to come: only its outline.
+  &.is-pending,
+  &.is-held {
+    border-color: var(--feedback-color);
+    border-style: dashed;
+    background: transparent;
+  }
+
+  &.is-held {
+    @include feedback.feedback-warning;
   }
 
   &.is-failed {
