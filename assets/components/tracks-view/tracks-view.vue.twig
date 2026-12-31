@@ -41,7 +41,7 @@
                           :data-tooltip="t('now')">[[ nowLabel ]]</span>
                 </div>
             </div>
-            <div class="tracks-view--rows" role="list">
+            <div ref="rows" class="tracks-view--rows" role="list">
                 <div v-for="track in rows"
                      :key="track.id"
                      class="tracks-view--track"
@@ -77,6 +77,12 @@
             {#- Over every track and the room under them, behind their names. -#}
             <div class="tracks-view--lines" aria-hidden="true">
                 <span v-for="tick in ticks" :key="tick.time" class="tracks-view--line" :style="{ left: tick.x + 'px' }"></span>
+                <svg class="tracks-view--links" :width="scale.width" :height="rows.length * rowHeight">
+                    <g v-for="link in links" :key="link.id" class="tracks-view--link" :class="`is-${link.state}`">
+                        <path :d="link.path"></path>
+                        <circle :cx="link.x" :cy="link.y" r="3"></circle>
+                    </g>
+                </svg>
                 <span class="tracks-view--now" :style="{ left: nowX + 'px' }"></span>
             </div>
         </div>

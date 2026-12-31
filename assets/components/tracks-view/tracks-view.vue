@@ -3,6 +3,7 @@ import ButtonMenu from '@wexample/symfony-design-system/components/button-menu/b
 import ContextMenu from '@wexample/symfony-design-system/components/context-menu/context-menu.vue';
 import DateService from '@wexample/symfony-loader/js/Services/DateService';
 import TracksBlockSpan from '../../js/Class/TracksBlockSpan';
+import TracksLinks from '../../js/Class/TracksLinks';
 import TracksPlan from '../../js/Class/TracksPlan';
 import TracksTimeScale from '../../js/Class/TracksTimeScale';
 
@@ -32,7 +33,8 @@ const CLOCK_MS = MINUTE_MS / PIXELS_PER_MINUTE;
 //
 // Who the tracks are is the page's to say; nothing here knows what runs on
 // them. A block that knows when it will be over is drawn whole and fills; one
-// still to come stands where its turn should be, and moves with what is before. It fills the room it is given and scrolls both ways, the names and the
+// still to come stands where its turn should be, and moves with what is before.
+// A line leads from each to what comes after it. It fills the room it is given and scrolls both ways, the names and the
 // hours staying in sight. Opened on now, it follows it until scrolled back.
 export default {
   template: '#vue-template-wexample-symfony-ai-tracks-bundle-components-tracks-view-tracks-view',
@@ -56,6 +58,12 @@ export default {
     tracks: {
       type: Array,
       default: () => []
+    },
+    // The track what nothing follows leads back to, by its id: a mark on it,
+    // nothing more.
+    returnTrack: {
+      type: String,
+      default: null
     }
   },
 
@@ -71,6 +79,8 @@ export default {
       start: now - PAST_MS,
       // The width of the axis in sight.
       visibleWidth: 0,
+      // The height of a track, all the same.
+      rowHeight: 0,
       following: true,
       // The block its menu is open on, `{ track, block }`: kept once closed,
       // for what was chosen in it.
@@ -108,6 +118,34 @@ export default {
           })
           .filter(({ span }) => span.end >= this.start)
       }));
+    },
+
+    links() {
+      const returnRow = this.rows.findIndex(({ id }) => id === this.returnTrack);
+
+      return new TracksLinks(
+        this.rows.flatMap(({ blocks }, row) => blocks.map(({ id, after, state, span }) => ({
+          id,
+          row,
+          after: after ?? [],
+          start: span.start,
+          end: span.end,
+          state
+        }))),
+        returnRow < 0 ? null : returnRow
+      ).links.map(({ id, state, ...link }) => {
+        const x = this.scale.toX(link.toTime);
+        const y = this.rowMiddle(link.toRow);
+
+        return {
+          id,
+          state,
+          x,
+          y,
+          // Along the end of what it leaves, then across to where it goes.
+          path: `M${this.scale.toX(link.fromTime)} ${this.rowMiddle(link.fromRow)}V${y}H${x}`
+        };
+      });
     },
 
     // Where what is to come should stand.
@@ -177,6 +215,7 @@ export default {
   mounted() {
     this.sizeObserver = new ResizeObserver(() => {
       this.visibleWidth = this.$refs.root.clientWidth - this.$refs.corner.offsetWidth;
+      this.rowHeight = this.$refs.rows.firstElementChild?.offsetHeight ?? 0;
     });
     this.sizeObserver.observe(this.$refs.root);
 
@@ -206,6 +245,10 @@ export default {
       return date.getHours() || date.getMinutes()
         ? this.dateService.formatTime(date)
         : this.dateService.formatAbsolute(date, { day: 'numeric', month: 'short' });
+    },
+
+    rowMiddle(row) {
+      return (row + 0.5) * this.rowHeight;
     },
 
     showNow() {

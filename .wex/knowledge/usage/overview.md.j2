@@ -27,6 +27,10 @@ turn should be (`TracksPlan`), as long as it should last (`durationEstimated`) a
 what is before it; behind a failure it is marked as held, nothing going to start it. The view
 counts the time itself: it needs telling only when a block starts, ends, or changes.
 
+A line leads from each block to those that come after it (`TracksLinks`); two that only follow
+each other in time have none. What nothing follows, or what failed, leads to the track named by
+`return-track`, if one is: a mark, which asks nothing.
+
 `TrackListService::describe()` turns blocks into the tracks they make, each with its blocks as
 the view takes them; what a track is called is left to add. `TrackBlockRepository::findLiveSince()`
 gives those left to do, running, or over since a given moment.
@@ -59,8 +63,9 @@ and for the application to act upon.
 - `{{ path("src/Entity/TrackBlock.php") }}` — what stands on them.
 - `{{ path("assets/js/Class/TracksBlockSpan.ts") }}` — the time a block holds, and how much of
   it has gone by.
+- `{{ path("assets/js/Class/TracksLinks.ts") }}` — what leads to what.
 - `{{ path("assets/js/Class/TracksPlan.ts") }}` — when what is still to come should start.
 - `{{ path("assets/js/Class/TracksTimeScale.ts") }}` — where a moment stands on the axis, and
-  the round moments it is graduated at. None of the three belongs to a framework.
+  the round moments it is graduated at. None of the four belongs to a framework.
 
 They are tested on node alone, 22.18 and up: `node --test 'tests/js/*.test.ts'`.

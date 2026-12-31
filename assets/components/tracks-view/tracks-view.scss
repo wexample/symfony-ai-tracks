@@ -233,3 +233,32 @@
 .tracks-view--now {
   border-color: var(--color-selected);
 }
+
+.tracks-view--links {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.tracks-view--link {
+  @include feedback.feedback-base;
+  fill: var(--feedback-color);
+  stroke: var(--feedback-color);
+
+  path {
+    fill: none;
+  }
+
+  &.is-pending path,
+  &.is-held path {
+    stroke-dasharray: 3 3;
+  }
+
+  &.is-held {
+    @include feedback.feedback-warning;
+  }
+
+  &.is-failed {
+    @include feedback.feedback-error;
+  }
+}
