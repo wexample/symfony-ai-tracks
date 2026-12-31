@@ -1,0 +1,9 @@
+en:
+  label: "Tracks"
+  idle: "Idle"
+  now: "Now"
+
+fr:
+  label: "Pistes"
+  idle: "Inactif"
+  now: "Maintenant"

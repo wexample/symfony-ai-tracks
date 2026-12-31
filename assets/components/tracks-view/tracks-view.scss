@@ -1,0 +1,150 @@
+// Tracks one under the other, time going sideways: the names stay on the left
+// and the hours on top while what is between them scrolls.
+//
+// physical-file: time is placed in screen coordinates by the script, and goes
+// from left to right whatever the language of the page.
+@use '@wexample/symfony-design-system/css/mixins/text';
+
+.tracks-view {
+  --tracks-head-width: 12rem;
+  --tracks-ruler-height: 1.75rem;
+  --tracks-row-height: 3rem;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  // The names and the hours are over it: what is brought in sight stops there.
+  scroll-padding: var(--tracks-ruler-height) 0 0 var(--tracks-head-width);
+}
+
+.tracks-view--surface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--tracks-head-width) + var(--tracks-axis-width));
+  min-height: 100%;
+}
+
+.tracks-view--ruler {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  height: var(--tracks-ruler-height);
+  background: var(--surface-zone);
+  border-bottom: 1px solid var(--border-color-discreet);
+}
+
+.tracks-view--corner,
+.tracks-view--head {
+  position: sticky;
+  left: 0;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--tracks-head-width);
+  background: var(--surface-zone);
+  border-right: 1px solid var(--border-color-discreet);
+}
+
+.tracks-view--corner {
+  z-index: 1;
+}
+
+.tracks-view--axis {
+  position: relative;
+  flex: 1;
+}
+
+.tracks-view--tick,
+.tracks-view--now-label {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: var(--font-size-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tracks-view--tick {
+  color: var(--text-color-muted);
+}
+
+// Over the hour it passes by.
+.tracks-view--now-label {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-box);
+  background: var(--color-selected);
+  color: var(--color-selected-contrast);
+}
+
+.tracks-view--track {
+  display: flex;
+  height: var(--tracks-row-height);
+  border-bottom: 1px solid var(--border-color-discreet);
+}
+
+.tracks-view--head {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  color: var(--text-color-muted);
+
+  .is-active > & {
+    color: var(--text-color-default);
+  }
+}
+
+.tracks-view--rest {
+  display: flex;
+  flex: 1;
+}
+
+.tracks-view--icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.tracks-view--name {
+  @include text.text-ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+
+.tracks-view--state {
+  flex: none;
+  color: var(--text-color-subtle);
+  font-size: var(--font-size-1);
+}
+
+.tracks-view--lane {
+  position: relative;
+  flex: 1;
+}
+
+.tracks-view--lines {
+  position: absolute;
+  top: var(--tracks-ruler-height);
+  bottom: 0;
+  left: var(--tracks-head-width);
+  width: var(--tracks-axis-width);
+  // The last line stands on the edge: it adds nothing to scroll to.
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tracks-view--line,
+.tracks-view--now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid var(--border-color-discreet);
+}
+
+.tracks-view--now {
+  border-color: var(--color-selected);
+}

@@ -1,0 +1,51 @@
+{%- extends '@WexampleSymfonyDesignSystemBundle/components/_abstract/vue/vue.vue.twig' -%}
+
+{%- block vue_config -%}
+    {{ parent() }}
+    {{ trans_js(render_pass, 'WexampleSymfonyAiTracksBundle.components.tracks-view.tracks-view::*') }}
+{%- endblock -%}
+
+{%- block vue_body -%}
+    <div ref="root"
+         class="tracks-view"
+         tabindex="0"
+         role="region"
+         :aria-label="t('label')"
+         @scroll.passive="onScroll">
+        <div class="tracks-view--surface" :style="{ '--tracks-axis-width': scale.width + 'px' }">
+            <div class="tracks-view--ruler">
+                <div ref="corner" class="tracks-view--corner"></div>
+                <div class="tracks-view--axis" aria-hidden="true">
+                    <span v-for="tick in ticks"
+                          :key="tick.time"
+                          class="tracks-view--tick"
+                          :style="{ left: tick.x + 'px' }">[[ tick.label ]]</span>
+                    <span class="tracks-view--now-label"
+                          :style="{ left: nowX + 'px' }"
+                          :data-tooltip="t('now')">[[ nowLabel ]]</span>
+                </div>
+            </div>
+            <div class="tracks-view--rows" role="list">
+                <div v-for="track in tracks"
+                     :key="track.id"
+                     class="tracks-view--track"
+                     :class="{ 'is-active': track.active }"
+                     role="listitem">
+                    <div class="tracks-view--head">
+                        <span v-if="track.icon" class="tracks-view--icon" aria-hidden="true" v-html="renderIcon(track.icon)"></span>
+                        <span class="tracks-view--name">[[ track.label ]]</span>
+                        <span v-if="!track.active" class="tracks-view--state">[[ t('idle') ]]</span>
+                    </div>
+                    <div class="tracks-view--lane"></div>
+                </div>
+            </div>
+            {#- The column of the names, down to the foot. -#}
+            <div class="tracks-view--rest" aria-hidden="true"><div class="tracks-view--corner"></div></div>
+            {#- Over every track and the room under them, behind their names. -#}
+            <div class="tracks-view--lines" aria-hidden="true">
+                <span v-for="tick in ticks" :key="tick.time" class="tracks-view--line" :style="{ left: tick.x + 'px' }"></span>
+                <span class="tracks-view--now" :style="{ left: nowX + 'px' }"></span>
+            </div>
+        </div>
+    </div>
+{%- endblock -%}
