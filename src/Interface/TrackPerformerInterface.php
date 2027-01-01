@@ -26,4 +26,10 @@ interface TrackPerformerInterface
      * by hand.
      */
     public function getFormRoute(): ?string;
+
+    /**
+     * Whether what a block of its did can be looked at, once started: pressed,
+     * it is then told to the application, which opens it.
+     */
+    public function isOpenable(): bool;
 }

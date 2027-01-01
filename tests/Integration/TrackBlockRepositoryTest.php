@@ -73,7 +73,7 @@ class TrackBlockRepositoryTest extends KernelTestCase
     public function testEachPerformerIsDescribedForTheBrowser(): void
     {
         $this->assertSame(
-            [['name' => 'timer', 'label' => 'Timer', 'icon' => 'ph:bold/timer', 'formRoute' => null]],
+            [['name' => 'timer', 'label' => 'Timer', 'icon' => 'ph:bold/timer', 'formRoute' => null, 'openable' => false]],
             self::getContainer()->get('test.track_performer_registry')->describe()
         );
     }

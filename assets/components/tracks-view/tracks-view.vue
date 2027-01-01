@@ -61,9 +61,11 @@ export default {
       type: Array,
       default: () => []
     },
-    // From top to bottom, each `{ id, label, detail, icon, active, blocks }`:
-    // `detail` where its label is not enough, `active` while something runs on
-    // it, `blocks` as TrackListService describes them.
+    // From top to bottom, each `{ id, label, detail, icon, active, openable,
+    // blocks }`: `detail` where its label is not enough, `active` while
+    // something runs on it, `openable` when what its blocks did can be looked
+    // at — one that started, pressed, is told as `open`, `{ track, block }`,
+    // its menu left to the right click —, `blocks` as TrackListService describes them.
     tracks: {
       type: Array,
       default: () => []
@@ -83,7 +85,7 @@ export default {
     }
   },
 
-  emits: ['add', 'link', 'unlink'],
+  emits: ['add', 'link', 'open', 'unlink'],
 
   data() {
     const now = Date.now();
@@ -360,9 +362,25 @@ export default {
       return this.addableAfter(block) || this.links.some(({ to, removable }) => removable && to === block.id);
     },
 
-    openMenu(track, block, event) {
+    isOpenable(track, { dateStarted }) {
+      return Boolean(track.openable && dateStarted);
+    },
+
+    press(track, block, event) {
       // What ends the pull of a link is no press; from the keyboard, it is one.
-      if ((event.detail && this.pulling) || !this.hasMenu(block)) {
+      if (event.detail && this.pulling) {
+        return;
+      }
+
+      if (this.isOpenable(track, block)) {
+        this.$emit('open', { track, block });
+      } else {
+        this.openMenu(track, block, event);
+      }
+    },
+
+    openMenu(track, block, event) {
+      if (!this.hasMenu(block)) {
         return;
       }
 

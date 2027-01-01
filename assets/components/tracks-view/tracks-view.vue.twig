@@ -61,14 +61,14 @@
                                 :key="block.id"
                                 type="button"
                                 class="tracks-view--block"
-                                :class="blockClass(block)"
+                                :class="[...blockClass(block), { 'is-openable': isOpenable(track, block) }]"
                                 :data-block="block.id"
                                 :style="blockStyle(block)"
                                 :aria-label="blockLabel(block)"
-                                :aria-haspopup="hasMenu(block) ? 'menu' : null"
+                                :aria-haspopup="hasMenu(block) && !isOpenable(track, block) ? 'menu' : null"
                                 :data-tooltip="blockLabel(block)"
                                 @pointerdown="onBlockDown(block, $event)"
-                                @click="openMenu(track, block, $event)"
+                                @click="press(track, block, $event)"
                                 @contextmenu="openMenu(track, block, $event)">
                             <span class="tracks-view--block-title">[[ block.title ]]</span>
                         </button>

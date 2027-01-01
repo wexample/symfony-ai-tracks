@@ -9,8 +9,10 @@ What was done is on its left, what is to come on its right.
 }) }}
 ```{% endraw %}
 
-A track is `{ id, label, detail, icon, active, blocks }`, `detail` where its label is not
-enough, `active` while something runs on it. It fills the room it is given and scrolls both
+A track is `{ id, label, detail, icon, active, openable, blocks }`, `detail` where its label is
+not enough, `active` while something runs on it, `openable` when what its blocks did can be looked
+at: one that started, pressed, is told as `open`, `{ track, block }`, and its menu is left to the
+right click. It fills the room it is given and scrolls both
 ways, the names and the hours staying in sight; a day back can be reached. Opened on now, it
 follows it until scrolled away, and again once scrolled back to it. The wheel goes through time, or through the tracks over their names.
 
@@ -46,8 +48,9 @@ The application needs the table: its own migration makes it.
 ## Performers
 
 Who may be given a block is a service implementing `TrackPerformerInterface`, whichever bundle
-ships it: its name, the one blocks carry, its label, its icon, and the route of the page asking
-for what a block of its own needs — a form each, the application's. `TrackPerformerRegistry::describe()`
+ships it: its name, the one blocks carry, its label, its icon, the route of the page asking
+for what a block of its own needs — a form each, the application's —, and whether what it did can
+be looked at. `TrackPerformerRegistry::describe()`
 gives them to the browser. Handed to the view as `performers`, they are offered by a button over
 the names of the tracks, and by the menu of a block, for one to come after it. One chosen is told
 as `add`, with its name, and `{ track, block }` when it comes after that one: opening its page,

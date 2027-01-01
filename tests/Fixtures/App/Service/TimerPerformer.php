@@ -25,4 +25,9 @@ class TimerPerformer implements TrackPerformerInterface
     {
         return null;
     }
+
+    public function isOpenable(): bool
+    {
+        return false;
+    }
 }

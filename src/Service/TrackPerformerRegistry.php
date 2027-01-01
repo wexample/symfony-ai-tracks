@@ -22,7 +22,7 @@ final readonly class TrackPerformerRegistry
     /**
      * What the browser is told of each, its words in the reader's language.
      *
-     * @return list<array{name: string, label: string, icon: string, formRoute: string|null}>
+     * @return list<array{name: string, label: string, icon: string, formRoute: string|null, openable: bool}>
      */
     public function describe(): array
     {
@@ -34,6 +34,7 @@ final readonly class TrackPerformerRegistry
                 'label' => $this->translator->trans($performer->getLabel()),
                 'icon' => $performer->getIcon(),
                 'formRoute' => $performer->getFormRoute(),
+                'openable' => $performer->isOpenable(),
             ];
         }
 
